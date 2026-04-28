@@ -281,14 +281,27 @@ else if (video_mode_hint && SDL_strcmp(video_mode_hint, "SDL_DC_TEXTURED_VIDEO")
     // }
 
 #ifdef SDL_VIDEO_OPENGL
-    // For OpenGL, enforce 640x480 hardware resolution
-    disp_mode = __sdl_dc_is_60hz ? DM_640x480 : DM_640x480_PAL_IL;
-    pixel_mode = PM_RGB555; // OpenGL converts to ARGB1555
-    mode.format = SDL_PIXELFORMAT_ARGB1555;
-    mode.w = 640;
-    mode.h = 480;
-    SDL_Log("OpenGL mode: Setting hardware resolution to 640x480");
-    vid_set_mode(disp_mode, pixel_mode);
+    // OpenGL: pick desktop mode from SDL_HINT_DC_OPENGL_RES (e.g. "320x240").
+    // Default to 640x480 to preserve prior behaviour for callers that don't
+    // set the hint.
+    {
+        const char *gl_res = SDL_GetHint("SDL_HINT_DC_OPENGL_RES");
+        int gw = 640, gh = 480;
+        if (gl_res && SDL_strcmp(gl_res, "320x240") == 0) {
+            gw = 320; gh = 240;
+        }
+        if (gw == 320 && gh == 240) {
+            disp_mode = __sdl_dc_is_60hz ? DM_320x240 : DM_320x240_PAL;
+        } else {
+            disp_mode = __sdl_dc_is_60hz ? DM_640x480 : DM_640x480_PAL_IL;
+        }
+        pixel_mode = PM_RGB555;
+        mode.format = SDL_PIXELFORMAT_ARGB1555;
+        mode.w = gw;
+        mode.h = gh;
+        SDL_Log("OpenGL mode: Setting hardware resolution to %dx%d", gw, gh);
+        vid_set_mode(disp_mode, pixel_mode);
+    }
 #else
     // For software modes, use 640x480 for display mode
     mode.w = default_w;

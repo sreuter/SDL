@@ -84,10 +84,14 @@ bool DREAMCAST_CreateWindow(SDL_VideoDevice *_this, SDL_Window *window, SDL_Prop
         }
     }
 #ifdef SDL_VIDEO_OPENGL
-    // For OpenGL, enforce 640x480 hardware resolution
-    disp_mode = __sdl_dc_is_60hz ? DM_640x480 : DM_640x480_PAL_IL;
+    // OpenGL: pick PVR mode from requested window size (was hard-coded 640x480)
+    if (target_w == 320 && target_h == 240) {
+        disp_mode = __sdl_dc_is_60hz ? DM_320x240 : DM_320x240_PAL;
+    } else {
+        disp_mode = __sdl_dc_is_60hz ? DM_640x480 : DM_640x480_PAL_IL;
+    }
     pixel_mode = PM_RGB555; // OpenGL converts to ARGB1555
-    SDL_Log("OpenGL mode: Setting hardware resolution to 640x480");
+    SDL_Log("OpenGL mode: Setting hardware resolution to %dx%d", target_w, target_h);
     vid_set_mode(disp_mode, pixel_mode);
 #endif
     if (disp_mode < 0) {
